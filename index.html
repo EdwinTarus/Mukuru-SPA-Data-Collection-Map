@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="en" class="h-full">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Mukuru SPA Data Collection Map</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: '#14263f',
+                        tealbrand: '#0f766e',
+                        mint: '#42c5a5',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Leaflet / qgis2web assets -->
+    <link rel="stylesheet" href="Mukuru_SPA_Data_Collection_Map_assets/css/leaflet.css">
+    <link rel="stylesheet" href="Mukuru_SPA_Data_Collection_Map_assets/css/L.Control.Layers.Tree.css">
+    <link rel="stylesheet" href="Mukuru_SPA_Data_Collection_Map_assets/css/qgis2web.css">
+    <link rel="stylesheet" href="Mukuru_SPA_Data_Collection_Map_assets/css/fontawesome-all.min.css">
+    <link rel="stylesheet" href="Mukuru_SPA_Data_Collection_Map_assets/css/leaflet.photon.css">
+    <link rel="stylesheet" href="Mukuru_SPA_Data_Collection_Map_assets/custom_code/custom.css">
+</head>
+
+<body class="h-full w-full m-0 p-0 overflow-hidden font-sans bg-slate-100 flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header
+        class="w-full h-14 md:h-16 bg-[#14263f] text-white flex items-center justify-between px-3 md:px-5 shadow-md relative z-[1200] shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+            <!-- Hamburger Menu Button (MOBILE ONLY: hidden on md and up) -->
+            <button id="menu-toggle" type="button" aria-label="Toggle data categories menu" aria-expanded="false"
+                aria-controls="sidebar"
+                class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-white hover:bg-white/10 active:bg-white/20 focus:outline-none focus:ring-2 focus:ring-[#42c5a5] transition-colors shrink-0">
+                <!-- Hamburger Icon -->
+                <svg id="icon-open" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2"
+                    viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+                <!-- Close Icon -->
+                <svg id="icon-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" stroke-width="2"
+                    viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <span class="w-2.5 h-2.5 rounded-full bg-[#42c5a5] ring-4 ring-[#42c5a5]/20 shrink-0"
+                aria-hidden="true"></span>
+            <h1 class="text-sm sm:text-base md:text-lg font-bold tracking-tight truncate">
+                Mukuru SPA Data Collection Map
+            </h1>
+        </div>
+    </header>
+
+    <!-- Main App Shell -->
+    <div class="relative flex flex-1 w-full min-h-0 overflow-hidden">
+
+        <!-- Backdrop Overlay (MOBILE ONLY: shown when drawer is open) -->
+        <div id="sidebar-backdrop"
+            class="md:hidden fixed inset-0 top-14 bg-slate-900/40 backdrop-blur-[1px] z-[1050] hidden transition-opacity duration-200"
+            aria-hidden="true"></div>
+
+        <!-- Sidebar: slide-out drawer on mobile, fixed non-moving left sidebar on desktop -->
+        <aside id="sidebar" aria-label="Map data categories"
+            class="fixed md:static top-14 left-0 bottom-0 md:top-auto md:left-auto md:bottom-auto w-72 max-w-[85vw] md:w-[274px] md:min-w-[254px] md:shrink-0 h-[calc(100vh-3.5rem)] md:h-full bg-white border-r border-slate-200 shadow-2xl md:shadow-sm z-[1100] md:z-[500] flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out md:transition-none">
+
+            <!-- Sidebar Header -->
+            <div
+                class="px-4 py-4 border-b border-slate-200 bg-gradient-to-br from-slate-50 to-white flex items-start justify-between gap-2 shrink-0">
+                <div>
+                    <div class="text-[10px] font-extrabold tracking-[0.14em] text-teal-700 uppercase mb-1">
+                        Mukuru SPA
+                    </div>
+                    <div class="text-base font-bold text-[#14263f] leading-snug">
+                        Data categories
+                    </div>
+                    <p class="text-xs text-slate-500 leading-relaxed mt-1">
+                        Toggle categories to show or hide survey points.
+                    </p>
+                </div>
+                <!-- Close Button (MOBILE ONLY: hidden on md and up) -->
+                <button id="sidebar-close-btn" type="button" aria-label="Close menu"
+                    class="md:hidden p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Sidebar Controls Container (Leaflet layers tree gets moved here) -->
+            <div id="sidebar-controls" class="flex-1 min-h-0 overflow-y-auto px-3 py-2"></div>
+        </aside>
+
+        <!-- Interactive Map -->
+        <main id="map" class="flex-1 min-w-0 h-full z-0" aria-label="Interactive Mukuru SPA data map"></main>
+    </div>
+
+    <!-- qgis2web & Leaflet Scripts -->
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/js/qgis2web_expressions.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/js/leaflet.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/js/L.Control.Layers.Tree.min.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/js/multi-style-layer.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/js/leaflet-svg-shape-markers.min.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/js/leaflet.rotatedMarker.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/js/leaflet.pattern.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/js/leaflet-hash.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/js/Autolinker.min.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/js/rbush.min.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/js/labelgun.min.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/js/labels.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/js/leaflet.photon.js"></script>
+
+    <!-- Data Layers -->
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/data/Railway_1.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/data/Schools_2.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/data/BuildingTypology_3.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/data/Churches_Mosques_4.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/data/Dumpsites_5.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/data/Hotspots_6.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/data/Floodlights_7.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/data/Market_8.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/data/OpenSpaces_9.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/data/Roads_10.js"></script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/data/Mukuru_SPA_boundary_11.js"></script>
+
+    <script>
+        var initialBounds = [[-1.3247818826073425, 36.858744102080735], [-1.2980386117798675, 36.89087248841888]];
+
+        // Helper to apply Tailwind utility classes to dynamically created popup content
+        function stylePopupWithTailwind(container) {
+            if (!container) return;
+            var firstRowTd = container.querySelector('table tr:first-child td');
+            if (firstRowTd) {
+                firstRowTd.classList.add('font-bold', 'text-sm', 'text-slate-900', 'pb-1');
+            }
+            var secondRowTd = container.querySelector('table tr:nth-child(2) td');
+            if (secondRowTd && secondRowTd.textContent.trim().length > 0 && !secondRowTd.querySelector('.utc-label')) {
+                var label = document.createElement('span');
+                label.className = 'utc-label block text-[9px] font-extrabold tracking-wider text-slate-500 uppercase mt-1 mb-0.5';
+                label.textContent = 'TIME · UTC';
+                secondRowTd.prepend(label);
+            }
+            var imgs = container.querySelectorAll('td img');
+            imgs.forEach(function (img) {
+                img.classList.add('max-w-[240px]', 'sm:max-w-[280px]', 'max-h-[220px]', 'w-auto', 'h-auto', 'object-contain', 'rounded-md', 'mt-2', 'block');
+            });
+        }
+
+        // Helper to apply Tailwind utility classes to Leaflet's layer control inside the sidebar
+        function styleLayerControlWithTailwind(container) {
+            if (!container) return;
+
+            // Force-remove Leaflet's floating card styling (background, border, shadow, radius)
+            container.style.setProperty('width', '100%', 'important');
+            container.style.setProperty('background', 'transparent', 'important');
+            container.style.setProperty('border', '0', 'important');
+            container.style.setProperty('border-radius', '0', 'important');
+            container.style.setProperty('box-shadow', 'none', 'important');
+            container.style.setProperty('padding', '0', 'important');
+            container.style.setProperty('margin', '0', 'important');
+            container.style.setProperty('float', 'none', 'important');
+
+            var list = container.querySelector('.leaflet-control-layers-list');
+            if (list) {
+                list.style.setProperty('max-height', 'none', 'important');
+                list.style.setProperty('height', 'auto', 'important');
+                list.style.setProperty('overflow', 'visible', 'important');
+            }
+
+            var labels = container.querySelectorAll('.leaflet-control-layers-overlays label');
+            labels.forEach(function (lbl) {
+                lbl.classList.add('flex', 'items-center', 'gap-2', 'min-h-[36px]', 'py-1.5', 'px-1', 'border-b', 'border-slate-100', 'text-slate-700', 'text-xs', 'sm:text-sm', 'hover:bg-slate-50', 'rounded', 'cursor-pointer');
+            });
+
+            var imgs = container.querySelectorAll('.leaflet-control-layers-overlays img');
+            imgs.forEach(function (img) {
+                img.classList.add('w-4', 'h-4', 'object-contain', 'inline-block', 'shrink-0');
+            });
+
+            var selectors = container.querySelectorAll('.leaflet-control-layers-selector');
+            selectors.forEach(function (sel) {
+                sel.classList.add('accent-teal-700', 'w-4', 'h-4', 'mr-1', 'cursor-pointer');
+            });
+
+            var separators = container.querySelectorAll('.leaflet-control-layers-separator');
+            separators.forEach(function (sep) {
+                sep.classList.add('border-t', 'border-slate-200', 'my-2');
+            });
+        }
+
+        // Initialize Leaflet Map
+        var map = L.map('map', {
+            zoomControl: false, maxZoom: 28, minZoom: 1
+        }).fitBounds(initialBounds);
+
+        // Adjust map extent cleanly for mobile/desktop viewports
+        function fitMapToViewport() {
+            map.invalidateSize();
+            var isMobile = window.innerWidth < 768;
+            if (isMobile) {
+                map.fitBounds(initialBounds, {
+                    padding: [4, 4],          // <-- 1. Lower this for less edge margin
+                    animate: false
+                });
+                map.setZoom(map.getZoom() + 1, { animate: false }); // <-- 2. Change + 1 to zoom in/out
+            } else {
+                map.fitBounds(initialBounds, {
+                    padding: [20, 20],
+                    animate: false
+                });
+            }
+        }
+
+        // Save the map view before a popup opens and restore it when the popup closes.
+        var popupReturnView = null;
+        var popupClickView = null;
+        var popupCloseTimer = null;
+        map.on('preclick', function () {
+            popupClickView = { center: map.getCenter(), zoom: map.getZoom() };
+        });
+        map.on('popupopen', function (e) {
+            if (popupCloseTimer !== null) {
+                window.clearTimeout(popupCloseTimer);
+                popupCloseTimer = null;
+            }
+            if (!popupReturnView) {
+                popupReturnView = popupClickView || { center: map.getCenter(), zoom: map.getZoom() };
+            }
+            popupClickView = null;
+            stylePopupWithTailwind(e.popup._contentNode);
+        });
+        map.on('popupclose', function () {
+            if (!popupReturnView) return;
+            if (popupCloseTimer !== null) window.clearTimeout(popupCloseTimer);
+            popupCloseTimer = window.setTimeout(function () {
+                popupCloseTimer = null;
+                if (!popupReturnView) return;
+                var returnView = popupReturnView;
+                popupReturnView = null;
+                popupClickView = null;
+                map.setView(returnView.center, returnView.zoom, { animate: true, duration: 0.35 });
+            }, 0);
+        });
+
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({ truncate: { length: 30, location: 'smart' } });
+
+        // Hamburger Menu Drawer Logic (active on mobile only)
+        (function () {
+            var menuToggle = document.getElementById('menu-toggle');
+            var sidebar = document.getElementById('sidebar');
+            var backdrop = document.getElementById('sidebar-backdrop');
+            var closeBtn = document.getElementById('sidebar-close-btn');
+            var iconOpen = document.getElementById('icon-open');
+            var iconClose = document.getElementById('icon-close');
+            var isMenuOpen = false;
+
+            function setMenuState(open) {
+                isMenuOpen = open;
+                menuToggle.setAttribute('aria-expanded', String(open));
+                if (open) {
+                    sidebar.classList.remove('-translate-x-full');
+                    sidebar.classList.add('translate-x-0');
+                    backdrop.classList.remove('hidden');
+                    iconOpen.classList.add('hidden');
+                    iconClose.classList.remove('hidden');
+                } else {
+                    sidebar.classList.add('-translate-x-full');
+                    sidebar.classList.remove('translate-x-0');
+                    backdrop.classList.add('hidden');
+                    iconOpen.classList.remove('hidden');
+                    iconClose.classList.add('hidden');
+                }
+            }
+
+            menuToggle.addEventListener('click', function () {
+                setMenuState(!isMenuOpen);
+            });
+            closeBtn.addEventListener('click', function () {
+                setMenuState(false);
+            });
+            backdrop.addEventListener('click', function () {
+                setMenuState(false);
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && isMenuOpen && window.innerWidth < 768) {
+                    setMenuState(false);
+                }
+            });
+
+            // Reset mobile drawer state and refit map when crossing breakpoint or resizing
+            var resizeTimer = null;
+            window.addEventListener('resize', function () {
+                if (window.innerWidth >= 768 && isMenuOpen) {
+                    setMenuState(false);
+                }
+                if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+                resizeTimer = window.setTimeout(function () {
+                    resizeTimer = null;
+                    fitMapToViewport();
+                }, 150);
+            });
+        })();
+
+        function removeEmptyRowsFromPopupContent(content, feature) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var rows = tempDiv.querySelectorAll('tr');
+            for (var i = 0; i < rows.length; i++) {
+                var td = rows[i].querySelector('td.visible-with-data');
+                var key = td ? td.id : '';
+                if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                    rows[i].parentNode.removeChild(rows[i]);
+                }
+            }
+            return tempDiv.innerHTML;
+        }
+
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    var img = popup._contentNode.querySelector('td img');
+                    if (img) {
+                        if (img.complete && img.naturalHeight > 0) {
+                            popup.update();
+                        } else {
+                            img.addEventListener('load', function () {
+                                popup.update();
+                            });
+                            img.addEventListener('error', function () {
+                                img.classList.add('hidden');
+                                var missing = img.parentNode.querySelector('.photo-unavailable');
+                                if (!missing) {
+                                    missing = document.createElement('div');
+                                    missing.className = 'photo-unavailable text-slate-500 bg-slate-100 rounded px-2.5 py-1.5 mt-2 text-[11px]';
+                                    missing.textContent = 'Photo unavailable in source files';
+                                    img.parentNode.appendChild(missing);
+                                }
+                                popup.update();
+                            });
+                        }
+                    }
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function () {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.className = 'w-full max-w-[400px] max-h-[60vh] rounded-md mt-2';
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    video.addEventListener('loadedmetadata', function () {
+                        popup.update();
+                    });
+                    setTimeout(function () {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() { }
+
+        // Basemap
+        map.createPane('pane_OpenStreetMap_0');
+        map.getPane('pane_OpenStreetMap_0').style.zIndex = 400;
+        var layer_OpenStreetMap_0 = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            pane: 'pane_OpenStreetMap_0',
+            opacity: 1.0,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 19
+        });
+        map.addLayer(layer_OpenStreetMap_0);
+
+        // Shared Popup Builder
+        function buildPopup(feature, layer) {
+            var popupContent = '<table class="w-full">\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['title'] !== null ? autolinker.link(String(feature.properties['title']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['timestamp'] !== null ? autolinker.link(String(feature.properties['timestamp']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['media'] !== null ? '<img src="Webmap/'
+                    + String(feature.properties['media']).trim().replace(/'/g, '\'').replace(/"/g, '&quot;') + '">' : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+            layer.on('popupopen', function (e) {
+                addClassToPopupIfMedia(content, e.popup);
+                stylePopupWithTailwind(e.popup._contentNode);
+            });
+            layer.bindPopup(content, { maxHeight: 320, autoPan: true, keepInView: true, autoPanPadding: [12, 12] });
+        }
+
+        // Railway_1
+        map.createPane('pane_Railway_1');
+        map.getPane('pane_Railway_1').style.zIndex = 401;
+        map.getPane('pane_Railway_1').style['mix-blend-mode'] = 'normal';
+        var layer_Railway_1 = new L.geoJson(json_Railway_1, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Railway_1',
+            layerName: 'layer_Railway_1',
+            pane: 'pane_Railway_1',
+            onEachFeature: buildPopup,
+            pointToLayer: function (feature, latlng) {
+                return L.circleMarker(latlng, {
+                    pane: 'pane_Railway_1',
+                    radius: 4.0,
+                    opacity: 1,
+                    color: 'rgba(35,35,35,1.0)',
+                    weight: 1,
+                    fill: true,
+                    fillOpacity: 1,
+                    fillColor: 'rgba(225,89,137,1.0)',
+                    interactive: true,
+                });
+            },
+        });
+        bounds_group.addLayer(layer_Railway_1);
+        map.addLayer(layer_Railway_1);
+
+        // Schools_2
+        map.createPane('pane_Schools_2');
+        map.getPane('pane_Schools_2').style.zIndex = 402;
+        map.getPane('pane_Schools_2').style['mix-blend-mode'] = 'normal';
+        var layer_Schools_2 = new L.geoJson(json_Schools_2, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Schools_2',
+            layerName: 'layer_Schools_2',
+            pane: 'pane_Schools_2',
+            onEachFeature: buildPopup,
+            pointToLayer: function (feature, latlng) {
+                return L.circleMarker(latlng, {
+                    pane: 'pane_Schools_2',
+                    radius: 8.0,
+                    opacity: 1,
+                    color: 'rgba(50,87,128,1.0)',
+                    weight: 2.0,
+                    fill: true,
+                    fillOpacity: 1,
+                    fillColor: 'rgba(192,144,217,1.0)',
+                    interactive: true,
+                });
+            },
+        });
+        bounds_group.addLayer(layer_Schools_2);
+        map.addLayer(layer_Schools_2);
+
+        // BuildingTypology_3
+        map.createPane('pane_BuildingTypology_3');
+        map.getPane('pane_BuildingTypology_3').style.zIndex = 403;
+        map.getPane('pane_BuildingTypology_3').style['mix-blend-mode'] = 'normal';
+        var layer_BuildingTypology_3 = new L.geoJson(json_BuildingTypology_3, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_BuildingTypology_3',
+            layerName: 'layer_BuildingTypology_3',
+            pane: 'pane_BuildingTypology_3',
+            onEachFeature: buildPopup,
+            pointToLayer: function (feature, latlng) {
+                return L.shapeMarker(latlng, {
+                    pane: 'pane_BuildingTypology_3',
+                    shape: 'diamond',
+                    radius: 8.8,
+                    opacity: 1,
+                    color: 'rgba(61,128,53,1.0)',
+                    weight: 2.0,
+                    fill: true,
+                    fillOpacity: 1,
+                    fillColor: 'rgba(166,206,227,1.0)',
+                    interactive: true,
+                });
+            },
+        });
+        bounds_group.addLayer(layer_BuildingTypology_3);
+        map.addLayer(layer_BuildingTypology_3);
+
+        // Churches_Mosques_4
+        map.createPane('pane_Churches_Mosques_4');
+        map.getPane('pane_Churches_Mosques_4').style.zIndex = 404;
+        map.getPane('pane_Churches_Mosques_4').style['mix-blend-mode'] = 'normal';
+        var layer_Churches_Mosques_4 = new L.geoJson.multiStyle(json_Churches_Mosques_4, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Churches_Mosques_4',
+            layerName: 'layer_Churches_Mosques_4',
+            pane: 'pane_Churches_Mosques_4',
+            onEachFeature: buildPopup,
+            pointToLayers: [
+                function (feature, latlng) {
+                    return L.marker(latlng, {
+                        pane: 'pane_Churches_Mosques_4',
+                        rotationAngle: 0.0,
+                        rotationOrigin: 'center center',
+                        icon: L.icon({
+                            iconUrl: 'markers/Churches_Mosques_4.svg',
+                            iconSize: [19, 19]
+                        }),
+                        interactive: true,
+                    });
+                },
+                function (feature, latlng) {
+                    return L.marker(latlng, {
+                        pane: 'pane_Churches_Mosques_4',
+                        rotationAngle: 0.0,
+                        rotationOrigin: 'center center',
+                        icon: L.icon({
+                            iconUrl: 'markers/Churches_Mosques_4.svg',
+                            iconSize: [12.26, 12.26]
+                        }),
+                        interactive: true,
+                    });
+                },
+            ]
+        });
+        bounds_group.addLayer(layer_Churches_Mosques_4);
+        map.addLayer(layer_Churches_Mosques_4);
+
+        // Dumpsites_5
+        map.createPane('pane_Dumpsites_5');
+        map.getPane('pane_Dumpsites_5').style.zIndex = 405;
+        map.getPane('pane_Dumpsites_5').style['mix-blend-mode'] = 'normal';
+        var layer_Dumpsites_5 = new L.geoJson(json_Dumpsites_5, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Dumpsites_5',
+            layerName: 'layer_Dumpsites_5',
+            pane: 'pane_Dumpsites_5',
+            onEachFeature: buildPopup,
+            pointToLayer: function (feature, latlng) {
+                return L.circleMarker(latlng, {
+                    pane: 'pane_Dumpsites_5',
+                    radius: 8.0,
+                    opacity: 1,
+                    color: 'rgba(179,92,21,1.0)',
+                    weight: 2.0,
+                    fill: true,
+                    fillOpacity: 1,
+                    fillColor: 'rgba(247,153,30,1.0)',
+                    interactive: true,
+                });
+            },
+        });
+        bounds_group.addLayer(layer_Dumpsites_5);
+        map.addLayer(layer_Dumpsites_5);
+
+        // Hotspots_6
+        map.createPane('pane_Hotspots_6');
+        map.getPane('pane_Hotspots_6').style.zIndex = 406;
+        map.getPane('pane_Hotspots_6').style['mix-blend-mode'] = 'normal';
+        var layer_Hotspots_6 = new L.geoJson(json_Hotspots_6, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Hotspots_6',
+            layerName: 'layer_Hotspots_6',
+            pane: 'pane_Hotspots_6',
+            onEachFeature: buildPopup,
+            pointToLayer: function (feature, latlng) {
+                return L.shapeMarker(latlng, {
+                    pane: 'pane_Hotspots_6',
+                    shape: 'diamond',
+                    radius: 8.8,
+                    opacity: 1,
+                    color: 'rgba(50,87,128,1.0)',
+                    weight: 2.0,
+                    fill: true,
+                    fillOpacity: 1,
+                    fillColor: 'rgba(203,28,8,1.0)',
+                    interactive: true,
+                });
+            },
+        });
+        bounds_group.addLayer(layer_Hotspots_6);
+        map.addLayer(layer_Hotspots_6);
+
+        // Floodlights_7
+        map.createPane('pane_Floodlights_7');
+        map.getPane('pane_Floodlights_7').style.zIndex = 407;
+        map.getPane('pane_Floodlights_7').style['mix-blend-mode'] = 'normal';
+        var layer_Floodlights_7 = new L.geoJson(json_Floodlights_7, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Floodlights_7',
+            layerName: 'layer_Floodlights_7',
+            pane: 'pane_Floodlights_7',
+            onEachFeature: buildPopup,
+            pointToLayer: function (feature, latlng) {
+                return L.circleMarker(latlng, {
+                    pane: 'pane_Floodlights_7',
+                    radius: 8.0,
+                    opacity: 1,
+                    color: 'rgba(247,225,55,1.0)',
+                    weight: 2.0,
+                    fill: true,
+                    fillOpacity: 1,
+                    fillColor: 'rgba(234,239,40,1.0)',
+                    interactive: true,
+                });
+            },
+        });
+        bounds_group.addLayer(layer_Floodlights_7);
+        map.addLayer(layer_Floodlights_7);
+
+        // Market_8
+        map.createPane('pane_Market_8');
+        map.getPane('pane_Market_8').style.zIndex = 408;
+        map.getPane('pane_Market_8').style['mix-blend-mode'] = 'normal';
+        var layer_Market_8 = new L.geoJson(json_Market_8, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Market_8',
+            layerName: 'layer_Market_8',
+            pane: 'pane_Market_8',
+            onEachFeature: buildPopup,
+            pointToLayer: function (feature, latlng) {
+                return L.shapeMarker(latlng, {
+                    pane: 'pane_Market_8',
+                    shape: 'diamond',
+                    radius: 8.8,
+                    opacity: 1,
+                    color: 'rgba(61,128,53,1.0)',
+                    weight: 2.0,
+                    fill: true,
+                    fillOpacity: 1,
+                    fillColor: 'rgba(75,168,217,1.0)',
+                    interactive: true,
+                });
+            },
+        });
+        bounds_group.addLayer(layer_Market_8);
+        map.addLayer(layer_Market_8);
+
+        // OpenSpaces_9
+        map.createPane('pane_OpenSpaces_9');
+        map.getPane('pane_OpenSpaces_9').style.zIndex = 409;
+        map.getPane('pane_OpenSpaces_9').style['mix-blend-mode'] = 'normal';
+        var layer_OpenSpaces_9 = new L.geoJson(json_OpenSpaces_9, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_OpenSpaces_9',
+            layerName: 'layer_OpenSpaces_9',
+            pane: 'pane_OpenSpaces_9',
+            onEachFeature: buildPopup,
+            pointToLayer: function (feature, latlng) {
+                return L.shapeMarker(latlng, {
+                    pane: 'pane_OpenSpaces_9',
+                    shape: 'triangle',
+                    radius: 8.0,
+                    opacity: 1,
+                    color: 'rgba(61,128,53,1.0)',
+                    weight: 2.0,
+                    fill: true,
+                    fillOpacity: 1,
+                    fillColor: 'rgba(176,246,169,1.0)',
+                    interactive: true,
+                });
+            },
+        });
+        bounds_group.addLayer(layer_OpenSpaces_9);
+        map.addLayer(layer_OpenSpaces_9);
+
+        // Roads_10
+        map.createPane('pane_Roads_10');
+        map.getPane('pane_Roads_10').style.zIndex = 410;
+        map.getPane('pane_Roads_10').style['mix-blend-mode'] = 'normal';
+        var layer_Roads_10 = new L.geoJson(json_Roads_10, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Roads_10',
+            layerName: 'layer_Roads_10',
+            pane: 'pane_Roads_10',
+            onEachFeature: buildPopup,
+            pointToLayer: function (feature, latlng) {
+                return L.circleMarker(latlng, {
+                    pane: 'pane_Roads_10',
+                    radius: 8.0,
+                    opacity: 1,
+                    color: 'rgba(255,255,255,1.0)',
+                    weight: 2.0,
+                    fill: true,
+                    fillOpacity: 1,
+                    fillColor: 'rgba(105,103,103,1.0)',
+                    interactive: true,
+                });
+            },
+        });
+        bounds_group.addLayer(layer_Roads_10);
+        map.addLayer(layer_Roads_10);
+
+        // Mukuru SPA boundary
+        var layer_Mukuru_SPA_boundary_11 = L.geoJSON(json_Mukuru_SPA_boundary_11, {
+            interactive: false,
+            style: function () { return { color: '#b7484b', weight: 3, opacity: 0.92, fillColor: '#b7484b', fillOpacity: 0.055 }; }
+        }).addTo(map);
+
+        // Layers Tree Control
+        var overlaysTree = [
+            { label: '<img src="Mukuru_SPA_Data_Collection_Map_assets/legend/Roads_10.png" /> Roads', layer: layer_Roads_10 },
+            { label: "Mukuru SPA boundary", layer: layer_Mukuru_SPA_boundary_11 },
+            { label: '<img src="Mukuru_SPA_Data_Collection_Map_assets/legend/OpenSpaces_9.png" /> Open Spaces', layer: layer_OpenSpaces_9 },
+            { label: '<img src="Mukuru_SPA_Data_Collection_Map_assets/legend/Market_8.png" /> Market', layer: layer_Market_8 },
+            { label: '<img src="Mukuru_SPA_Data_Collection_Map_assets/legend/Floodlights_7.png" /> Floodlights', layer: layer_Floodlights_7 },
+            { label: '<img src="Mukuru_SPA_Data_Collection_Map_assets/legend/Hotspots_6.png" /> Hotspots', layer: layer_Hotspots_6 },
+            { label: '<img src="Mukuru_SPA_Data_Collection_Map_assets/legend/Dumpsites_5.png" /> Dumpsites', layer: layer_Dumpsites_5 },
+            { label: '<img src="Mukuru_SPA_Data_Collection_Map_assets/legend/Churches_Mosques_4.png" /> Churches_Mosques', layer: layer_Churches_Mosques_4 },
+            { label: '<img src="Mukuru_SPA_Data_Collection_Map_assets/legend/BuildingTypology_3.png" /> Building Typology', layer: layer_BuildingTypology_3 },
+            { label: '<img src="Mukuru_SPA_Data_Collection_Map_assets/legend/Schools_2.png" /> Schools', layer: layer_Schools_2 },
+            { label: '<img src="Mukuru_SPA_Data_Collection_Map_assets/legend/Railway_1.png" /> Railway', layer: layer_Railway_1 },
+            { label: "OpenStreetMap", layer: layer_OpenStreetMap_0 },
+        ];
+
+        var lay = L.control.layers.tree(null, overlaysTree, {
+            collapsed: false,
+        });
+        lay.addTo(map);
+
+        var sidebarControls = document.getElementById('sidebar-controls');
+        var layContainer = lay.getContainer();
+        sidebarControls.appendChild(layContainer);
+        styleLayerControlWithTailwind(layContainer);
+
+        document.addEventListener("DOMContentLoaded", function () {
+            styleLayerControlWithTailwind(layContainer);
+
+            var toggleLayerControl = layContainer.querySelector('.leaflet-control-layers-toggle');
+            if (toggleLayerControl) {
+                toggleLayerControl.classList.add('hidden');
+            }
+
+            // Ensure initial extent matches viewport on load
+            setTimeout(fitMapToViewport, 50);
+        });
+
+        setBounds();
+    </script>
+    <script src="Mukuru_SPA_Data_Collection_Map_assets/custom_code/custom.js"></script>
+</body>
+
+</html>
