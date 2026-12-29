@@ -522,42 +522,35 @@
         map.createPane('pane_Churches_Mosques_4');
         map.getPane('pane_Churches_Mosques_4').style.zIndex = 404;
         map.getPane('pane_Churches_Mosques_4').style['mix-blend-mode'] = 'normal';
-        var layer_Churches_Mosques_4 = new L.geoJson.multiStyle(json_Churches_Mosques_4, {
+
+        var churchMosqueSvg = '<svg xmlns="http://w3.org" viewBox="0 0 24 24" width="24" height="24">' +
+            '<circle cx="12" cy="12" r="11" fill="#1d4ed8" stroke="#ffffff" stroke-width="2"/>' +
+            '<path fill="#ffffff" d="M12 4.5L9.5 7v2H7v9h3.5v-4a1.5 1.5 0 0 1 3 0v4H17V9h-2.5V7L12 4.5z"/>' +
+            '</svg>';
+
+        var churchMosqueIcon = L.divIcon({
+            className: 'custom-svg-marker',
+            html: churchMosqueSvg,
+            iconSize: [24, 24],
+            iconAnchor: [12, 12],
+            popupAnchor: [0, -12]
+        });
+
+        var layer_Churches_Mosques_4 = new L.geoJson(json_Churches_Mosques_4, {
             attribution: '',
             interactive: true,
             dataVar: 'json_Churches_Mosques_4',
             layerName: 'layer_Churches_Mosques_4',
             pane: 'pane_Churches_Mosques_4',
             onEachFeature: buildPopup,
-            pointToLayers: [
-                function (feature, latlng) {
-                    return L.marker(latlng, {
-                        pane: 'pane_Churches_Mosques_4',
-                        rotationAngle: 0.0,
-                        rotationOrigin: 'center center',
-                        icon: L.icon({
-                            iconUrl: 'markers/Churches_Mosques_4.svg',
-                            iconSize: [19, 19]
-                        }),
-                        interactive: true,
-                    });
-                },
-                function (feature, latlng) {
-                    return L.marker(latlng, {
-                        pane: 'pane_Churches_Mosques_4',
-                        rotationAngle: 0.0,
-                        rotationOrigin: 'center center',
-                        icon: L.icon({
-                            iconUrl: 'markers/Churches_Mosques_4.svg',
-                            iconSize: [12.26, 12.26]
-                        }),
-                        interactive: true,
-                    });
-                },
-            ]
+            pointToLayer: function (feature, latlng) {
+                return L.marker(latlng, { pane: 'pane_Churches_Mosques_4', icon: churchMosqueIcon });
+            }
         });
         bounds_group.addLayer(layer_Churches_Mosques_4);
         map.addLayer(layer_Churches_Mosques_4);
+
+
 
         // Dumpsites_5
         map.createPane('pane_Dumpsites_5');
@@ -745,7 +738,7 @@
             { label: '<img src="Mukuru_SPA_Data_Collection_Map_assets/legend/Floodlights_7.png" /> Floodlights', layer: layer_Floodlights_7 },
             { label: '<img src="Mukuru_SPA_Data_Collection_Map_assets/legend/Hotspots_6.png" /> Hotspots', layer: layer_Hotspots_6 },
             { label: '<img src="Mukuru_SPA_Data_Collection_Map_assets/legend/Dumpsites_5.png" /> Dumpsites', layer: layer_Dumpsites_5 },
-            { label: '<img src="Mukuru_SPA_Data_Collection_Map_assets/legend/Churches_Mosques_4.png" /> Churches_Mosques', layer: layer_Churches_Mosques_4 },
+            { label: '<span style="display:inline-flex;align-items:center;gap:6px;"><svg xmlns="http://w3.org" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="11" fill="#1d4ed8" stroke="#ffffff" stroke-width="2"/><path fill="#ffffff" d="M12 4.5L9.5 7v2H7v9h3.5v-4a1.5 1.5 0 0 1 3 0v4H17V9h-2.5V7L12 4.5z"/></svg> Churches &amp; Mosques</span>', layer: layer_Churches_Mosques_4 },
             { label: '<img src="Mukuru_SPA_Data_Collection_Map_assets/legend/BuildingTypology_3.png" /> Building Typology', layer: layer_BuildingTypology_3 },
             { label: '<img src="Mukuru_SPA_Data_Collection_Map_assets/legend/Schools_2.png" /> Schools', layer: layer_Schools_2 },
             { label: '<img src="Mukuru_SPA_Data_Collection_Map_assets/legend/Railway_1.png" /> Railway', layer: layer_Railway_1 },
